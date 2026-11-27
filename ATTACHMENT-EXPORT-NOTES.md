@@ -30,6 +30,15 @@ addon stopped loading until its TOC was updated (see "Interface 16001"). Live
 sync now works with two game windows side by side (dual-boxing), following the
 window that plays the loaded character (see "Two game windows").
 
+Updated 2026-11-27: our commits are rebased from upstream 0.2.19 onto 0.2.21
+(`81cc25e4`). Upstream 0.2.20 added the WoW Forever product (`wowf`) to
+`constants.PRODUCTS`, so a local Forever install is no longer filtered out of
+the source list and Forever builds are offered from the CDN. 0.2.21 fixed a
+crash in the local CDN fallback for products missing from a region. Neither
+touches a file we changed; the rebase applied cleanly. Every commit hash in
+these notes was rewritten to the rebased commit with the same subject (see
+"Repo / CI state").
+
 ## How the viewer places attachments
 
 1. `SLOT_TO_ATTACHMENT` in `src/js/wow/EquipmentSlots.js` maps an equipment slot
@@ -84,7 +93,7 @@ leaving the pose to the armature. But attachment models carry no bone weights
 ignored by every consumer. Net result: attached items exported at the origin,
 unparented and unrigged.
 
-Fixed in commit `58fe6333` (see "Changes applied" below).
+Fixed in commit `e2b17779` (see "Changes applied" below).
 
 Verified on a Classic Tauren with pauldrons, exported as glTF with
 `modelsExportAnimations` on: the pauldrons sit on the shoulders, follow the
@@ -128,7 +137,7 @@ shield.
 
 ### 5. glTF: texture alpha ignored, materials never double-sided — FIXED, VERIFIED
 
-Fixed in commit `42a67c4a` (see "Changes applied" below). Tauren hair renders
+Fixed in commit `b49d4342` (see "Changes applied" below). Tauren hair renders
 correctly in Blender and Unity. The analysis as originally written follows.
 
 Symptom: Tauren hair (and any alpha-keyed geometry — foliage, tabard fringes,
@@ -196,7 +205,7 @@ elements kept only the last row, so the other geosets were never enabled.
 Element rows can also carry `RelatedChrCustomizationChoiceID`, which was
 ignored for geosets (it was already honoured for materials).
 
-Fixed in commit `5b241122`:
+Fixed in commit `f335fdac`:
 
 | File | Change |
 | --- | --- |
@@ -225,7 +234,7 @@ data (upstream `eb5dbd17`, "fix item attachment scale"). `GLTFWriter` wrote
 scale channels only where keys exist, so glTF consumers left the bone at scale
 1 in every other animation.
 
-Fixed in commit `e3294fbe`: `get_bone_scale_track(bone, anim_index)` returns the
+Fixed in commit `64b30d9e`: `get_bone_scale_track(bone, anim_index)` returns the
 animation's own scale keys, or a single key of animation 0's first value when
 the animation has none, mirroring the renderer. Buffer sizing and channel
 writing both use it. Applies to every bone, as in the renderer.
@@ -260,7 +269,7 @@ per wowdev.wiki DB/ChrRaces): the client does not composite item textures onto
 the FOOT component section (`CharComponentTextureSections` type 7) for those
 races. wow.export ignored the flag and drew every section of every item.
 
-Fixed in commit `0913d9d2`:
+Fixed in commit `409518fe`:
 
 | File | Change |
 | --- | --- |
@@ -290,7 +299,7 @@ Three gaps:
 3. The character export built `M2Exporter(data, [], id)`, so type 2 had no
    variant texture (`variantTextures[textureType - 2]`) and no material.
 
-Fixed in commit `e849d4f9`:
+Fixed in commit `a20478eb`:
 
 | File | Change |
 | --- | --- |
@@ -316,7 +325,7 @@ element row, and a choice's plain variant usually has no element row at all —
 there is nothing to reference. So `FacialA1` (geoset 101) was never hidden and
 drew underneath the slackjaw geoset from the same group.
 
-Fixed in commit `c4628088`: once a choice shows a geoset, every other geoset in
+Fixed in commit `6809db83`: once a choice shows a geoset, every other geoset in
 that group is hidden. `update_geosets` already applies exactly this rule to
 equipment geosets — hide `base+1 .. base+99`, then show the one — so
 customization was the odd one out rather than this being a new convention.
@@ -328,7 +337,7 @@ an over-eager hide. Both correct.
 
 ## Features added
 
-### Export characters to a named folder (commit 1a452efe)
+### Export characters to a named folder (commit 9c4c1eff)
 
 Character exports always went to `<Export Directory>/<listfile path>`, e.g.
 `character/tauren/male/taurenmale.gltf`, so every Tauren male export landed in
@@ -357,7 +366,7 @@ export panel (config `chrExportToNamedFolder`, default off) writes to
 
 Verified in the app.
 
-### Save updates the open character (commit 2c00e8c2)
+### Save updates the open character (commit df1f8d28)
 
 Before: every save went through the name prompt (emptied each time) and
 `save_character` always generated a new random id, so re-saving a loaded
@@ -392,7 +401,7 @@ per-character export folder name stored in the save file.
 
 Verified in the app.
 
-### Face forward (+Z) for glTF character exports (commit 63d03eef)
+### Face forward (+Z) for glTF character exports (commit e50bc457)
 
 The M2 loader converts WoW coordinates to glTF as `(x, y, z) -> (x, z, -y)`
 (`M2Loader.js` vertex read) without rotating, so models face +X. glTF's
@@ -420,7 +429,7 @@ Verified: Blender front view (numpad 1) shows the character from the front.
 vtube needed additional changes of its own to handle the rotated root
 (done in the vtube repo).
 
-### Live sync from the running game (commit 8e43c888)
+### Live sync from the running game (commit bf5629b3)
 
 Goal: a gear change in game reaches vtube in seconds with no action taken. vtube
 already reloads an export when its files change, so only wow.export's side was
@@ -475,7 +484,7 @@ as 3072x1728, so the strip arrived at 18 pixels per block. Verified decoding at
 full size and at 0.8, 0.6 and 0.5 scale, and that a capture without a strip
 decodes to nothing. Decode costs ~0.1ms per frame once the strip is located; the
 default interval is 1s (`chrLiveSyncIntervalMs`). The scaling is gone as of
-commit 27282234 - see "Shrinking the strip" below.
+commit 4e49c820 - see "Shrinking the strip" below.
 
 **Behaviour decisions:** the toggle is view state, not config, so live sync is
 always off at launch. It switches itself off whenever the loaded model changes,
@@ -487,7 +496,7 @@ capacity if that changes.
 
 Verified end to end: gear change in game -> export -> vtube reloads.
 
-### Shrinking the strip (commit 27282234)
+### Shrinking the strip (commit 4e49c820)
 
 The strip started out about 1240x22 pixels, which is intrusive. It is now 255x5.
 Three separate things made it large.
@@ -533,7 +542,7 @@ Measured floor at that point was about 3.5 pixels per block, and 5 was chosen so
 the strip still read if a capture were scaled to 0.8. Going below that needed the
 decoder changes below.
 
-### One pixel per block (commit 78c1eb36)
+### One pixel per block (commit bd6c2799)
 
 The strip is now **51x2 pixels**. Since captures are no longer resampled, the
 decoder's blur tolerance was dead weight:
@@ -563,7 +572,7 @@ acceptable here because the setup is a single known machine.
 Verified in game: `found the strip at 0,0 (pitch 1.000)`, gear change applied and
 exported.
 
-### Per-slot filter (commit 18f70350)
+### Per-slot filter (commit f804a5b6)
 
 Live sync dressed the model in everything the game reported. `chrLiveSyncSlots`
 now lists the game slots it may drive; an unticked slot is never written, so it
@@ -581,7 +590,7 @@ Customization links, not in the export panel: 13 of them there made the panel
 tall enough to cover the equipment slots and Clear All Equipment behind it, and
 collapsing the list behind a summary line still cost two lines of height.
 
-### Reading customization choices from the barbershop (commit fdd95b0c)
+### Reading customization choices from the barbershop (commit 2e9413c9)
 
 Live sync covers equipment, but nothing reported which customization choices a
 character actually has, so a saved character had to be matched to the real one
@@ -625,7 +634,7 @@ the tab, since it avoids widening the strip. It was passed over because saved
 variables only flush on reload, and the aim was for a barbershop change to
 arrive like any gear change. Widening the strip costs only width.
 
-### Customizations on the strip (commit b28a0801)
+### Customizations on the strip (commit 7588d652)
 
 Format 3, 129 data blocks. After the item slots: a 4 bit count, then 14 fixed
 slots of 16 bit option ID + 20 bit choice ID, unused ones zero. Fixed size keeps
@@ -665,7 +674,7 @@ commit-on-close and the counter bump. Cancelling keeps the old look in game;
 that the strip then keeps the old look too — the `HasAnyChanges` discard rule —
 has not been checked in the app specifically.
 
-### Character name on the strip (commit 04393c6a)
+### Character name on the strip (commit 7e50710c)
 
 Leaving one saved character open while playing another let live sync overwrite
 its gear and customizations. Format 4, 162 data blocks (169×2 px strip): after
@@ -693,12 +702,12 @@ from `tab_characters.js`, and the relog case. A second script checks the nine
 constants shared by the addon and decoder agree. There is no Lua runtime here,
 so the addon is only syntax-checked by loading it in game.
 
-Both are in the repo as `addons/live-sync/test-strip.js` (commit bc3033ec;
+Both are in the repo as `addons/live-sync/test-strip.js` (commit 71218832;
 38 checks). Run `node addons/live-sync/test-strip.js` after any change
 to the wire format. The JS mirror of `build_payload` has to be kept in step with
 the Lua by hand — the constants check catches sizes drifting, not logic.
 
-### Larger item IDs and surnames (commit 0069098d)
+### Larger item IDs and surnames (commit 39705652)
 
 Symptom: Finscale Soles vanished from the model whenever live sync was on.
 
@@ -740,7 +749,7 @@ paths (Ctrl+F1 hotkey, start avatar, preload) were moved to `HoomAlaar` to match
 Per-avatar settings live in `<model>.avatar.json` inside the folder, so they
 travel with it, but `tuning.json` refers to avatars by path.
 
-### Surname moved to a second return (commit bd2c833f)
+### Surname moved to a second return (commit 708c9057)
 
 A Forever patch on 2026-09-25 split `UnitName('player')` into two returns, first
 name and surname (`"Hoom", "Alaar"`), where it had returned `"Hoom Alaar"` as one
@@ -761,7 +770,7 @@ type, so it can only be the surname. Verified: live sync matched "Hoom Alaar"
 again after `/reload`. The JS test mirror starts from a finished name string, so
 this Lua function is not covered by `test-strip.js`.
 
-### Interface 16001 (commit 9f63e309)
+### Interface 16001 (commit dbffb327)
 
 The AddOns list showed wow.export Live Sync in red as "Incompatible". Its TOC
 still said `## Interface: 11507`; the Forever client (`_classic_beta_`) is now on
@@ -775,7 +784,7 @@ The game install is `D:\Games\World of Warcraft\_classic_beta_\Interface\AddOns\
 WoWExportLiveSync\`, a plain copy of `addons/live-sync/WoWExportLiveSync/` (not a
 link), so it has to be copied over again after any addon change.
 
-### Two game windows (commit 8c037b55)
+### Two game windows (commit f64772bb)
 
 Setup: two Forever clients side by side, windowed with the title bar, each
 drawing its own strip in its client area's top left corner.
@@ -820,7 +829,7 @@ from its region, ignores the other window, waits naming both windows when
 neither matches, and finds the character again in the other window. Verified in
 game with both windows open.
 
-## Standard and high definition models (commit 7b6b072f)
+## Standard and high definition models (commit 5d72decd)
 
 Clients that ship both model sets - Classic Forever (`wow_classic_beta`,
 1.60.1.69913) does - point `ChrRaceXChrModel` only at the high definition
@@ -865,10 +874,10 @@ Two crashes found through this, neither specific to it:
    material that resolves to no texture (a choice that clears one, or a material
    resource the client does not ship).
 
-**Slowness found while testing this, fixed separately in commit 02dec3a8** - see
+**Slowness found while testing this, fixed separately in commit eb292331** - see
 "Appearance refresh cost" below. It was not caused by SD: HD was slow too.
 
-## Appearance refresh cost (commit 02dec3a8)
+## Appearance refresh cost (commit eb292331)
 
 Changing one customization on the Classic Forever client took **18-36 seconds**.
 It was never downloading: 6 CDN fetches against 132 cache hits in the session,
@@ -917,7 +926,7 @@ with devtools open.
 
 A refresh now finishes inside a second.
 
-### What the per-phase timing showed next (commit 4c55c9f9)
+### What the per-phase timing showed next (commit b8708f3e)
 
 Getting to the bottom of the rest took instrumentation rather than reasoning, and
 the guesses along the way were wrong twice, so the numbers are worth keeping.
@@ -958,7 +967,7 @@ all of it the material read back.
 | | per option change |
 | --- | --- |
 | originally | 18000-36000ms |
-| after coalescing (02dec3a8) | 2000-4000ms |
+| after coalescing (eb292331) | 2000-4000ms |
 | face already seen | ~70ms |
 | face seen for the first time | ~150-260ms |
 
@@ -971,7 +980,7 @@ archive indices and keys in the worker too. Half the remaining hitch for a worke
 pool, a request queue and a fallback path - not worth it while the pause only
 happens once per face.
 
-## glTF export size and time (commit 03635cb3)
+## glTF export size and time (commit 8918a23c)
 
 A dressed Tauren on Classic Forever exported an **83.8MB `.gltf` in 21 seconds**.
 
@@ -1040,9 +1049,9 @@ buffer, every `.bin` exists at its declared length, mesh primitives reference
 accessors of the expected type, and min/max appear exactly where the spec
 requires them.
 
-## Repeat export cost, for live sync (commit c71e5f9c)
+## Repeat export cost, for live sync (commit ca0e9caa)
 
-After 03635cb3 an export took 10s, which is too slow for live sync to feel
+After 8918a23c an export took 10s, which is too slow for live sync to feel
 immediate. An export builds a **fresh model loader**, so nothing was reused
 between exports even though a gear change touches neither the skeleton nor the
 animations:
@@ -1086,7 +1095,7 @@ which needs either fewer animations (a filter - rejected, because vtube lets any
 clip in the file be searched and assigned) or caching the built structure between
 exports and re-indexing it, which is the invariant minefield again.
 
-## Startup performance: DB2 row lookups (commit 56571141)
+## Startup performance: DB2 row lookups (commit 2fb4e115)
 
 Opening the Characters tab took ~25s on a warm cache. Nothing was being
 downloaded; the runtime log showed 22 of those seconds in a single gap with no
@@ -1119,7 +1128,7 @@ The binary listfile itself is re-downloaded whenever `listfileCacheRefresh`
 (default 3 days) expires, which is a genuine download and is configurable in
 settings.
 
-## Changes applied (commit 58fe6333, pushed to origin/main)
+## Changes applied (commit e2b17779, pushed to origin/main)
 
 | File | Change |
 | --- | --- |
@@ -1131,7 +1140,7 @@ settings.
 
 Tested against a Classic client — see bug #1.
 
-## Changes applied (commit 42a67c4a, pushed to origin/main)
+## Changes applied (commit b49d4342, pushed to origin/main)
 
 | File | Change |
 | --- | --- |
@@ -1254,24 +1263,29 @@ it).
 
 - `origin` -> `git@github.com:marhag87/wow.export.git` (fork)
 - `upstream` -> `https://github.com/Kruithne/wow.export.git`
-- `58fe6333` (attachment parenting), `42a67c4a` (material alpha),
-  `5b241122` (customization geosets), `e3294fbe` (attachment bone scale),
-  `1a452efe` (export to character folder), `2c00e8c2` (save updates the open
-  character), `63d03eef` (face forward +Z), `0913d9d2` (bare feet),
-  `e849d4f9` (cloak textures), `8e43c888` (live sync), `56571141` (indexed
-  DB2 row lookups), `27282234` (smaller live sync strip), `78c1eb36` (one pixel
-  per block), `665f44a0` (bun lockfile refresh) and `18f70350` (live sync slot
-  filter), `7b6b072f` (standard/high definition models), `02dec3a8` (appearance
-  refresh cost), `4c55c9f9` (character source texture reuse), `03635cb3` (glTF
-  export size and time), `c71e5f9c` (repeat export cost), `fdd95b0c`
-  (barbershop customization report), `c4628088` (customization geoset hide,
-  #11), `b28a0801` (customizations on the strip), `04393c6a` (character name on
-  the strip), `bc3033ec` (strip test), `0069098d` (20 bit item slots, 48 byte
-  names), `bd2c833f` (surname from UnitName's second return), `b5c9d5fc`
-  (barbershop comments), `9f63e309` (addon TOC for interface 16001) and
-  `8c037b55` (two game windows) pushed to `origin/main`.
+- `e2b17779` (attachment parenting), `b49d4342` (material alpha),
+  `f335fdac` (customization geosets), `64b30d9e` (attachment bone scale),
+  `9c4c1eff` (export to character folder), `df1f8d28` (save updates the open
+  character), `e50bc457` (face forward +Z), `409518fe` (bare feet),
+  `a20478eb` (cloak textures), `bf5629b3` (live sync), `2fb4e115` (indexed
+  DB2 row lookups), `4e49c820` (smaller live sync strip), `bd6c2799` (one pixel
+  per block), `0a563e89` (bun lockfile refresh) and `f804a5b6` (live sync slot
+  filter), `5d72decd` (standard/high definition models), `eb292331` (appearance
+  refresh cost), `b8708f3e` (character source texture reuse), `8918a23c` (glTF
+  export size and time), `ca0e9caa` (repeat export cost), `2e9413c9`
+  (barbershop customization report), `6809db83` (customization geoset hide,
+  #11), `7588d652` (customizations on the strip), `7e50710c` (character name on
+  the strip), `71218832` (strip test), `39705652` (20 bit item slots, 48 byte
+  names), `708c9057` (surname from UnitName's second return), `b14fa749`
+  (barbershop comments), `dbffb327` (addon TOC for interface 16001) and
+  `f64772bb` (two game windows) pushed to `origin/main`.
+- Based on upstream 0.2.21 (`81cc25e4`, adds WoW Forever) since 2026-11-27.
+  Before that the base was 0.2.19 (`c2fd7bde`); the pre-rebase history is kept
+  locally as `backup/main-pre-0.2.21` (old tip `8c037b55`). After the rebase
+  `node addons/live-sync/test-strip.js` passed and `win-x64-debug` built.
 - Test build run 35071507928 triggered on the fork via `test_build.yml`
-  (`workflow_dispatch`, no secrets, artifacts kept 7 days).
+  (`workflow_dispatch`, no secrets, artifacts kept 7 days). It built the
+  pre-rebase commits.
 - Artifacts are ~1GB per platform because `publish/<platform>/*` holds three
   packagings of the same app (update pak, portable archive, installer archive).
   Not a debug build — CI builds the non-SDK `win-x64` target. Narrow the upload
